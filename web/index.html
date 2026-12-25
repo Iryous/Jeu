@@ -89,10 +89,10 @@ const T=[['Arbalète','🏹',0,1,50,9,2.2,.7],['Catapulte','🪨',0,2,90,20,3,1.
 ['Fosse à piques','🕳️',1,1,420,110,.8,.7,.8,1,10],['Chevaux de frise','🚧',2,1,900,260,.8,.7,.8,1,10],['Champ de mines','🧨',3,1,1700,650,.8,.7,.9,1,10],['Grille plasma','🟪',4,1,3000,1500,.8,.7,.9,1,10]];
 let era=0,lvl=1,xp=0,gold,lives,waves,kills,ups,total=0,tw,en,queue,fx,path,road,pick=0,sel=null,running=false,spd=1,spawnT=0,won=false,slots=[];
 let cred=0,open=0,boost=Array(15).fill(0),claimed={},w0=20;
-const DIFF={facile:{n:'Facile',hp:2.2,gold:1.1,start:2,lives:10,count:.8,res:0,spd:.9,txt:'moins d’ennemis, plus lents'},
-normal:{n:'Normal',hp:1.5,gold:.85,start:2.1,lives:10,count:1,res:0,spd:1,txt:'le défi standard'},
-difficile:{n:'Difficile',hp:1.5,gold:.85,start:2.1,lives:10,count:1.2,res:.1,spd:1.1,txt:'+20 % d’ennemis, résistants et rapides'},
-nightmare:{n:'Nightmare',hp:1.15,gold:.8,start:2.3,lives:10,count:1.4,res:.15,spd:1.2,txt:'+40 % d’ennemis, très résistants et rapides'}};
+const DIFF={facile:{n:'Facile',hp:2.2,gold:1.1,start:2,lives:10,gem:120,count:.8,res:0,spd:.9,txt:'moins d’ennemis, plus lents'},
+normal:{n:'Normal',hp:1.5,gold:.85,start:2.1,lives:10,gem:80,count:1,res:0,spd:1,txt:'le défi standard'},
+difficile:{n:'Difficile',hp:1.5,gold:.85,start:2.1,lives:10,gem:60,count:1.2,res:.1,spd:1.1,txt:'+20 % d’ennemis, résistants et rapides'},
+nightmare:{n:'Nightmare',hp:1.15,gold:.8,start:2.3,lives:10,gem:40,count:1.4,res:.15,spd:1.2,txt:'+40 % d’ennemis, très résistants et rapides'}};
 let diff='normal';try{const d=localStorage.getItem('dda-diff');if(DIFF[d])diff=d}catch(e){}
 const PERCE=[1,3,5,7,11,13,15,18,22,24,26],MAGIE=[8,9,12,14,17,20,25],SOL=[1,4,5,10,16,19,22,27,28,29,30];
 const trap=k=>k==10||k>26,EVO={0:15,1:16,10:27,15:18,16:19,17:20,27:28,2:18,3:5,11:18,18:21,19:22,20:23,28:29,4:7,5:22,12:23,6:8,7:9,13:14,21:24,22:26,23:25,29:30};
@@ -130,7 +130,7 @@ function place(q){let{x,y}=q;const free=(a,b)=>trap(q.k)?!tw.some(o=>trap(o.k)&&
 if(trap(q.k)){const p=near(x,y);x=p.x;y=p.y}
 for(let r=8;r<700&&!free(x,y);r+=8)for(let a=0;a<6.28;a+=.3){let u=q.x+Math.cos(a)*r,v=q.y+Math.sin(a)*r;if(trap(q.k)){const p=near(u,v);u=p.x;v=p.y}if(free(u,v)){x=u;y=v;break}}
 const t={...q,x,y,i:x/S-.5,j:y/S-.5,cd:0};t.o=model(t.k,t.n);t.o.rank=t.n;t.o.position.set(x/S,trap(t.k)?.09:.05,y/S);S3.add(t.o);live.push(t.o);tw.push(t)}
-function start(keep=[],g=null){const E=ERAS[era],old=gold||0;gold=Math.round(E[5]*DIFF[diff].start);lives=DIFF[diff].lives;waves=kills=ups=0;tw=[];en=[];queue=[];fx=[];sel=null;running=won=false;offered=-1;zones=[];sort=null;cds=[0,0,0];if(keep.length)gold=Math.max(old,gold);if(g!=null)gold=g;
+function start(keep=[],g=null){if(open==0&&era==0&&total==0)cred=DIFF[diff].gem;const E=ERAS[era],old=gold||0;gold=Math.round(E[5]*DIFF[diff].start);lives=DIFF[diff].lives;waves=kills=ups=0;tw=[];en=[];queue=[];fx=[];sel=null;running=won=false;offered=-1;zones=[];sort=null;cds=[0,0,0];if(keep.length)gold=Math.max(old,gold);if(g!=null)gold=g;
 const W=E[6].map(p=>[p[0]*S+S/2,p[1]*S+S/2]);path=[W[0]];
 for(let i=1;i<W.length-1;i++){const p=W[i],toward=q=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]),r=Math.min(32,d/2)/d;return[p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r]},a=toward(W[i-1]),b=toward(W[i+1]);
 for(let t=0;t<=1;t+=.2){const u=1-t;path.push([0,1].map(c=>u*u*a[c]+2*u*t*p[c]+t*t*b[c]))}}path.push(W[W.length-1]);road=new Set;
@@ -453,7 +453,7 @@ SB.forEach((b,i)=>{const t=label(i);if(b.textContent!=t)b.textContent=t;b.classL
 halos.forEach((h,i)=>{const k=.8+Math.sin(now/300+i)*.04;h.scale.set(k,k,.5)});deco.forEach(g=>g.visible=!tw.some(t=>Math.hypot(t.x/S-g.position.x,t.y/S-g.position.z)<.75));WIND.value=now/1000;anim.forEach(f=>f(now));R.render(S3,cam)}
 let last=0;function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;if($('menu').hidden)cds=cds.map(c=>Math.max(0,c-dt));if($('menu').hidden)for(let i=0;i<spd;i++)step(dt);draw(dt*spd,now);requestAnimationFrame(loop)}
 let choix=diff;
-function niveaux(){$('diffs').innerHTML='';for(const k in DIFF)el('diffs',`${DIFF[k].n} : ${DIFF[k].txt}`,false,()=>{choix=k;niveaux()},k==choix)}
+function niveaux(){$('diffs').innerHTML='';for(const k in DIFF)el('diffs',`${DIFF[k].n} : ${DIFF[k].txt}, ${DIFF[k].gem}💎 au départ`,false,()=>{choix=k;niveaux()},k==choix)}
 $('play').onclick=()=>{$('menu').hidden=true;if(choix!=diff){diff=choix;try{localStorage.setItem('dda-diff',diff)}catch(e){}start();banner(`Mode ${DIFF[diff].n}`,'Que la bataille commence')}};
 $('close').onclick=()=>{$('menu').hidden=true};
 $('home').onclick=()=>{$('close').hidden=false;choix=diff;niveaux();$('menu').hidden=false;scrollTo(0,0)};
